@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>FM // ???</title>
+<!--
+  L25vbnNlbnNlLmh0bWw=
+  он не любит, когда слушают
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: #020202;
+    color: #8a8a8a;
+    font-family: "Courier New", monospace;
+    height: 100%;
+    overflow: hidden;
+    cursor: crosshair;
+    animation: flicker 5s infinite;
+  }
+  body {
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    user-select: none;
+  }
+
+  @keyframes flicker {
+    0%, 15%, 17%, 20%, 54%, 57%, 100% { opacity: 1; }
+    16%, 19%, 56% { opacity: 0.75; }
+  }
+
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(255,255,255,0.025) 0px,
+      rgba(255,255,255,0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    animation: scan 5s linear infinite;
+    z-index: 5;
+  }
+  @keyframes scan {
+    from { transform: translateY(0); }
+    to   { transform: translateY(3px); }
+  }
+
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    box-shadow: inset 0 0 220px rgba(90,0,0,0.45);
+    pointer-events: none;
+    z-index: 4;
+    animation: vignettePulse 3.5s infinite ease-in-out;
+  }
+  @keyframes vignettePulse {
+    0%, 100% { box-shadow: inset 0 0 180px rgba(80,0,0,0.3); }
+    50%      { box-shadow: inset 0 0 280px rgba(150,0,0,0.65); }
+  }
+
+  .radio {
+    position: relative; z-index: 2;
+    width: 620px; max-width: 95vw;
+    border: 1px solid #1e1e1e;
+    padding: 26px 28px 24px;
+    background: rgba(4,4,4,0.65);
+    box-shadow: 0 0 100px rgba(110,0,0,0.25);
+    text-align: center;
+  }
+
+  .freq-display {
+    font-size: 46px;
+    letter-spacing: 6px;
+    color: #c9c9c9;
+    text-shadow: 0 0 18px rgba(255,255,255,0.18), 0 0 5px rgba(140,0,0,0.6);
+    margin-bottom: 6px;
+  }
+  .freq-display small {
+    font-size: 13px; letter-spacing: 4px; color: #555;
+    display: block; margin-bottom: 4px;
+  }
+
+  .scale {
+    position: relative;
+    height: 26px;
+    margin: 16px 0 10px;
+    border-top: 1px solid #222;
+    border-bottom: 1px solid #222;
+    background: repeating-linear-gradient(to right, transparent 0px, transparent 9px, #1a1a1a 10px);
+  }
+  .scale .cursor {
+    position: absolute;
+    top: -4px;
+    width: 2px; height: 34px;
+    background: #a00000;
+    box-shadow: 0 0 14px rgba(220,0,0,1);
+    transition: left 0.12s linear;
+  }
+  .scale-labels {
+    display: flex; justify-content: space-between;
+    font-size: 10px; color: #333; letter-spacing: 1px;
+  }
+
+  .panel {
+    display: flex; justify-content: center; align-items: center;
+    gap: 8px; margin-top: 12px; flex-wrap: wrap;
+  }
+
+  button {
+    background: transparent;
+    border: 1px solid #333;
+    color: #888;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 9px 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  button:hover {
+    color: #fff; border-color: #a00;
+    box-shadow: 0 0 20px rgba(180,0,0,0.6);
+  }
+  button:active { transform: scale(0.95); }
+
+  .tune-btn {
+    border-color: #5a0000; color: #b00000;
+    padding: 10px 28px;
+    font-size: 13px;
+    letter-spacing: 2px;
+  }
+  .tune-btn:hover {
+    border-color: #ff0000; color: #ff4a4a;
+    box-shadow: 0 0 28px rgba(200,0,0,0.8);
+  }
+
+  #freqInput {
+    width: 96px;
+    background: #0a0a0a;
+    border: 1px solid #333;
+    color: #aaa;
+    font-family: inherit;
+    font-size: 15px;
+    text-align: center;
+    padding: 8px 6px;
+    letter-spacing: 2px;
+    outline: none;
+  }
+  #freqInput:focus { border-color: #666; }
+
+  #signalText {
+    display: none;
+    position: fixed;
+    left: 50%; top: 13%;
+    transform: translateX(-50%);
+    width: 92vw;
+    text-align: center;
+    font-size: 17px;
+    letter-spacing: 4px;
+    color: #b00000;
+    text-shadow: 0 0 18px rgba(200,0,0,0.9), 0 0 40px rgba(120,0,0,0.7);
+    z-index: 20;
+    pointer-events: none;
+    animation: txtIn 0.6s forwards, txtFlicker 2.2s infinite;
+  }
+  @keyframes txtIn {
+    from { opacity: 0; filter: blur(8px); }
+    to   { opacity: 1; filter: blur(0); }
+  }
+  @keyframes txtFlicker {
+    0%, 93%, 100% { opacity: 1; }
+    94% { opacity: 0.3; }
+    96% { opacity: 0.9; }
+  }
+
+  #screamer {
+    display: none;
+    position: fixed; inset: 0;
+    z-index: 9999;
+    background: #000;
+    justify-content: center; align-items: center;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #screamer .face {
+    font-size: 18px;
+    line-height: 1.1;
+    color: #d00000;
+    text-shadow: 0 0 30px rgba(255,0,0,1), 0 0 90px rgba(180,0,0,1);
+    white-space: pre;
+    animation: screamJitter 0.07s infinite;
+  }
+  @keyframes screamJitter {
+    0%   { transform: translate(0,0) scale(1); }
+    20%  { transform: translate(-9px,6px) scale(1.07); }
+    40%  { transform: translate(7px,-8px) scale(1.04); }
+    60%  { transform: translate(-6px,-5px) scale(1.09); }
+    80%  { transform: translate(5px,7px) scale(1.02); }
+    100% { transform: translate(3px,5px) scale(1); }
+  }
+  #screamer::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at center, rgba(180,0,0,0.35), transparent 65%);
+    animation: redPulse 0.18s infinite alternate;
+  }
+  @keyframes redPulse {
+    from { opacity: 0.4; }
+    to   { opacity: 1; }
+  }
+
+  #redFlash {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(150,0,0,0.85);
+    z-index: 5000;
+    pointer-events: none;
+    animation: flashStrobe 0.12s infinite alternate;
+  }
+  @keyframes flashStrobe {
+    from { opacity: 0.3; }
+    to   { opacity: 1; }
+  }
+
+  #staticBanner {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 4000;
+    pointer-events: none;
+    color: #e00000;
+    font-size: 18px;
+    letter-spacing: 5px;
+    justify-content: center; align-items: center;
+    text-shadow: 0 0 18px rgba(255,0,0,0.9);
+    animation: bannerFlicker 0.15s infinite;
+  }
+  @keyframes bannerFlicker {
+    from { opacity: 0.5; }
+    to   { opacity: 1; }
+  }
+
+  #voidOverlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: #000;
+    z-index: 8000;
+    justify-content: center; align-items: center;
+    color: #1a0000;
+    font-size: 14px;
+    letter-spacing: 6px;
+    animation: voidFade 3s forwards;
+  }
+  @keyframes voidFade {
+    0%   { opacity: 1; }
+    80%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .whisper {
+    position: fixed;
+    font-size: 11px;
+    color: #3a0000;
+    letter-spacing: 2px;
+    opacity: 0;
+    animation: fadeIn 4s forwards;
+    pointer-events: none;
+    z-index: 3;
+    text-shadow: 0 0 10px rgba(120,0,0,0.8);
+  }
+  @keyframes fadeIn { to { opacity: 0.65; } }
+</style>
+</head>
+<body>
+
+  <div class="radio">
+    <div class="freq-display">
+      <small>FM</small>
+      <span id="freqDisplay">50.0</span>
+    </div>
+
+    <div class="scale">
+      <div class="cursor" id="cursor" style="left: 50%;"></div>
+    </div>
+    <div class="scale-labels">
+      <span>0.1</span><span>25</span><span>50</span><span>75</span><span>100</span>
+    </div>
+
+    <div class="panel">
+      <button onclick="changeFreq(-1)">−1.0</button>
+      <button onclick="changeFreq(-0.5)">−0.5</button>
+      <button onclick="changeFreq(-0.1)">−0.1</button>
+      <input id="freqInput" type="text" value="50.0" inputmode="decimal">
+      <button onclick="changeFreq(0.1)">+0.1</button>
+      <button onclick="changeFreq(0.5)">+0.5</button>
+      <button onclick="changeFreq(1)">+1.0</button>
+    </div>
+
+    <div class="panel">
+      <button class="tune-btn" id="tuneBtn">▶ НАСТРОИТЬСЯ</button>
+    </div>
+  </div>
+
+  <div id="signalText"></div>
+
+  <div id="screamer">
+    <div class="face">
+       /\   /\
+      //_\ /_\\
+     ((  o o  ))
+      \  ---  /
+   ____|_____|____
+  /               \
+ |   HE SEES YOU   |
+  \_______________/
+       |       |
+      /|       |\
+     / |       | \
+    </div>
+  </div>
+
+  <div id="redFlash"></div>
+  <div id="staticBanner">ПОМЕХИ // НЕВЕРНАЯ ЧАСТОТА</div>
+  <div id="voidOverlay">...ТИШИНА...</div>
+
+<script>
+/* =========================================================
+   НАСТРОЙКИ
+   ========================================================= */
+const MIN_FREQ = 0.1;
+const MAX_FREQ = 100.0;
+const TARGET_FREQ = 93.7;
+const SECRET_BASE64 = "L25vbnNlbnNlLmh0bWw="; // /nonsense.html
+
+const EASTER = {
+  66.6: "screamer",
+  13.0: "whisper",
+  0.1:  "silence",
+  99.9: "morse",
+  7.7:  "redflash"
+};
+
+const SIGNAL_PHRASES = [
+  "the rabbit knows the way",
+  "do not trust the signal",
+  "he is behind the static",
+  "you were not supposed to hear this",
+  "the door was never locked",
+  "orange signal under the chair"
+];
+
+let currentFreq = 50.0;
+let tuned = false;
+let audioCtx = null;
+let droneGain = null;
+let droneNodes = [];
+let noiseNodes = [];
+let sharpTimer = null;
+let phraseTimer = null;
+let lastTuneTime = 0;
+
+/* =========================================================
+   ЗВУК
+   ========================================================= */
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+}
+
+function beep(freq, dur, vol = 0.05) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "square";
+  osc.frequency.value = freq;
+  gain.gain.value = vol;
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + dur);
+}
+
+function startDrone() {
+  initAudio();
+  if (droneNodes.length) return;
+
+  droneGain = audioCtx.createGain();
+  droneGain.gain.value = 0.06;
+  droneGain.connect(audioCtx.destination);
+
+  [43, 46.5].forEach(f => {
+    const osc = audioCtx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.value = f;
+    const g = audioCtx.createGain();
+    g.gain.value = 0.5;
+    osc.connect(g); g.connect(droneGain);
+    osc.start();
+    droneNodes.push(osc);
+  });
+
+  const saw = audioCtx.createOscillator();
+  saw.type = "sawtooth";
+  saw.frequency.value = 30;
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 130;
+  const g2 = audioCtx.createGain();
+  g2.gain.value = 0.22;
+  saw.connect(lp); lp.connect(g2); g2.connect(droneGain);
+  saw.start();
+  droneNodes.push(saw);
+
+  const lfo = audioCtx.createOscillator();
+  lfo.frequency.value = 0.16;
+  const lfoGain = audioCtx.createGain();
+  lfoGain.gain.value = 0.025;
+  lfo.connect(lfoGain); lfoGain.connect(droneGain.gain);
+  lfo.start();
+  droneNodes.push(lfo);
+}
+
+/* ===== СУПЕР-ЖУТКИЕ ПЕРИОДИЧЕСКИЕ ЗВУКИ ===== */
+function scheduleSharpSound() {
+  if (tuned) return;
+  const delay = 6000 + Math.random() * 10000; // 6–16 сек
+  sharpTimer = setTimeout(() => {
+    if (!tuned && !document.hidden) eerieScream();
+    scheduleSharpSound();
+  }, delay);
+}
+
+// Истошный стон/крик — многослойный, с вибрато, формантами и ревербом
+function eerieScream() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const dur = 2.2 + Math.random() * 1.2;
+
+  const baseFreq = 110 + Math.random() * 90;
+  const vibratoRate = 4 + Math.random() * 3;
+  const vibratoDepth = 8 + Math.random() * 12;
+
+  const osc = audioCtx.createOscillator();
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(baseFreq, t);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, t + dur);
+
+  const lfo = audioCtx.createOscillator();
+  lfo.frequency.value = vibratoRate;
+  const lfoGain = audioCtx.createGain();
+  lfoGain.gain.value = vibratoDepth;
+  lfo.connect(lfoGain);
+  lfoGain.connect(osc.frequency);
+  lfo.start(t);
+  lfo.stop(t + dur + 0.1);
+
+  const formants = [
+    { f: 700, q: 6, gain: 0.5 },
+    { f: 1200, q: 8, gain: 0.35 },
+    { f: 2500, q: 10, gain: 0.2 }
+  ];
+
+  const master = audioCtx.createGain();
+  master.gain.setValueAtTime(0.0001, t);
+  master.gain.exponentialRampToValueAtTime(0.55, t + 0.08);
+  master.gain.exponentialRampToValueAtTime(0.4, t + dur * 0.5);
+  master.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  master.connect(audioCtx.destination);
+
+  formants.forEach(fm => {
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = fm.f;
+    bp.Q.value = fm.q;
+    const g = audioCtx.createGain();
+    g.gain.value = fm.gain;
+    osc.connect(bp); bp.connect(g); g.connect(master);
+  });
+
+  const noiseDur = dur;
+  const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * noiseDur, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    const env = Math.pow(1 - i / data.length, 1.5);
+    data[i] = (Math.random() * 2 - 1) * 0.35 * env;
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  const nFilter = audioCtx.createBiquadFilter();
+  nFilter.type = "bandpass";
+  nFilter.frequency.setValueAtTime(1500, t);
+  nFilter.frequency.exponentialRampToValueAtTime(400, t + dur);
+  nFilter.Q.value = 1.8;
+  const nGain = audioCtx.createGain();
+  nGain.gain.setValueAtTime(0.0001, t);
+  nGain.gain.exponentialRampToValueAtTime(0.25, t + 0.15);
+  nGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  noise.connect(nFilter); nFilter.connect(nGain); nGain.connect(audioCtx.destination);
+  noise.start(t);
+
+  const sub = audioCtx.createOscillator();
+  sub.type = "sine";
+  sub.frequency.setValueAtTime(baseFreq * 0.5, t);
+  sub.frequency.exponentialRampToValueAtTime(baseFreq * 0.25, t + dur);
+  const subG = audioCtx.createGain();
+  subG.gain.setValueAtTime(0.0001, t);
+  subG.gain.exponentialRampToValueAtTime(0.35, t + 0.1);
+  subG.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  sub.connect(subG); subG.connect(audioCtx.destination);
+  sub.start(t); sub.stop(t + dur + 0.1);
+
+  const echoDelay = 0.35;
+  const echo = audioCtx.createOscillator();
+  echo.type = "sawtooth";
+  echo.frequency.setValueAtTime(baseFreq * 0.9, t + echoDelay);
+  echo.frequency.exponentialRampToValueAtTime(baseFreq * 0.5, t + echoDelay + dur);
+  const echoG = audioCtx.createGain();
+  echoG.gain.setValueAtTime(0.0001, t + echoDelay);
+  echoG.gain.exponentialRampToValueAtTime(0.12, t + echoDelay + 0.2);
+  echoG.gain.exponentialRampToValueAtTime(0.001, t + echoDelay + dur);
+  echo.connect(echoG); echoG.connect(audioCtx.destination);
+  echo.start(t + echoDelay); echo.stop(t + echoDelay + dur + 0.1);
+
+  osc.start(t);
+  osc.stop(t + dur + 0.1);
+}
+
+function staticBurst(dur = 2.5) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.9;
+  const src = audioCtx.createBufferSource();
+  src.buffer = buffer;
+  const bp = audioCtx.createBiquadFilter();
+  bp.type = "bandpass"; bp.frequency.value = 700; bp.Q.value = 0.5;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.85, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
+  src.start();
+}
+
+function playMorseHelp() {
+  const seq = ["....", ".", ".-..", ".--."];
+  let t = 0;
+  const unit = 0.12;
+  seq.forEach((letter) => {
+    [...letter].forEach(ch => {
+      setTimeout(() => {
+        if (ch === ".") beep(800, unit * 1.5, 0.25);
+        else beep(800, unit * 3.5, 0.25);
+      }, t * 1000);
+      t += (ch === "." ? 2 : 4) * unit;
+    });
+    t += 2 * unit;
+  });
+}
+
+/* =========================================================
+   ДИСПЛЕЙ
+   ========================================================= */
+function updateDisplay() {
+  document.getElementById("freqDisplay").textContent = currentFreq.toFixed(1);
+  document.getElementById("freqInput").value = currentFreq.toFixed(1);
+  const pct = ((currentFreq - MIN_FREQ) / (MAX_FREQ - MIN_FREQ)) * 100;
+  document.getElementById("cursor").style.left = Math.min(100, Math.max(0, pct)) + "%";
+}
+
+function changeFreq(delta) {
+  initAudio();
+  currentFreq = Math.round((currentFreq + delta) * 10) / 10;
+  if (currentFreq < MIN_FREQ) currentFreq = MAX_FREQ;
+  if (currentFreq > MAX_FREQ) currentFreq = MIN_FREQ;
+  updateDisplay();
+  if (tuned) {
+    tuned = false;
+    stopSignal();
+    startDrone();
+    scheduleSharpSound();
+  }
+}
+
+document.getElementById("freqInput").addEventListener("change", (e) => {
+  const v = parseFloat(e.target.value.replace(",", "."));
+  if (!isNaN(v)) {
+    currentFreq = Math.min(MAX_FREQ, Math.max(MIN_FREQ, Math.round(v * 10) / 10));
+    updateDisplay();
+  } else {
+    e.target.value = currentFreq.toFixed(1);
+  }
+});
+
+/* =========================================================
+   НАСТРОИТЬСЯ
+   ========================================================= */
+document.getElementById("tuneBtn").addEventListener("click", () => {
+  initAudio();
+  if (!droneNodes.length) startDrone();
+
+  const f = currentFreq;
+  const now = Date.now();
+  if (now - lastTuneTime < 600) return;
+  lastTuneTime = now;
+
+  if (Math.abs(f - TARGET_FREQ) < 0.05) {
+    onTargetReached();
+  } else if (EASTER[f]) {
+    triggerEaster(EASTER[f]);
+  } else {
+    punishWrongFreq();
+  }
+});
+
+function onTargetReached() {
+  if (tuned) return;
+  tuned = true;
+  stopDrone();
+  if (sharpTimer) clearTimeout(sharpTimer);
+
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = "sine";
+  osc.frequency.value = 300;
+  g.gain.value = 0.03;
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start();
+  noiseNodes.push(osc);
+
+  showSignalPhrases();
+
+  console.log("%c " + SECRET_BASE64 + " ", "color:#000;background:#000;");
+  console.log("%cон ждёт за дверью. расшифруй.", "color:#700;font-size:14px;");
+}
+
+function stopSignal() {
+  noiseNodes.forEach(n => { try { n.stop(); } catch(e){} });
+  noiseNodes = [];
+  const el = document.getElementById("signalText");
+  el.style.display = "none";
+  if (phraseTimer) clearInterval(phraseTimer);
+}
+
+function showSignalPhrases() {
+  const el = document.getElementById("signalText");
+  el.style.display = "block";
+  let i = 0;
+  const show = () => {
+    el.textContent = SIGNAL_PHRASES[i % SIGNAL_PHRASES.length];
+    i++;
+  };
+  show();
+  phraseTimer = setInterval(show, 3500);
+}
+
+function punishWrongFreq() {
+  staticBurst(2.5);
+  const banner = document.getElementById("staticBanner");
+  banner.style.display = "flex";
+  setTimeout(() => { banner.style.display = "none"; }, 2500);
+}
+
+/* =========================================================
+   ПАСХАЛКИ
+   ========================================================= */
+function triggerEaster(type) {
+  switch(type) {
+    case "screamer": screamer(); break;
+    case "whisper": whisperEaster(); break;
+    case "silence": silenceEaster(); break;
+    case "morse": morseEaster(); break;
+    case "redflash": redFlash(); break;
+  }
+}
+
+function screamer() {
+  const s = document.getElementById("screamer");
+  s.style.display = "flex";
+
+  if (audioCtx) {
+    const t = audioCtx.currentTime;
+    [900, 600, 300].forEach((f, i) => {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = i === 0 ? "sawtooth" : "square";
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(40, t + 1.0);
+      g.gain.setValueAtTime(0.65, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 1.15);
+    });
+    const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 1.2, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.8;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buffer;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.7, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
+    src.connect(g); g.connect(audioCtx.destination);
+    src.start(t);
+  }
+
+  setTimeout(() => { s.style.display = "none"; }, 1000);
+}
+
+function whisperEaster() {
+  const el = document.getElementById("signalText");
+  el.style.display = "block";
+  el.textContent = "you have heard this before";
+  if (audioCtx) {
+    const t = audioCtx.currentTime;
+    [2200, 3300].forEach(f => {
+      const osc = audioCtx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = f;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.08, t + 0.3);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 3.0);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 3.1);
+    });
+  }
+  setTimeout(() => {
+    if (!tuned) { el.style.display = "none"; el.textContent = ""; }
+  }, 4000);
+}
+
+function silenceEaster() {
+  stopDrone();
+  if (sharpTimer) clearTimeout(sharpTimer);
+
+  const v = document.getElementById("voidOverlay");
+  v.style.display = "flex";
+
+  if (audioCtx) {
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(80, t);
+    osc.frequency.exponentialRampToValueAtTime(20, t + 0.4);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.25, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + 0.5);
+  }
+
+  setTimeout(() => {
+    v.style.display = "none";
+    if (!tuned) { startDrone(); scheduleSharpSound(); }
+  }, 3000);
+}
+
+function morseEaster() {
+  playMorseHelp();
+  const el = document.getElementById("signalText");
+  el.style.display = "block";
+  el.textContent = "H E L P   I S   T R A N S M I T T I N G";
+  setTimeout(() => {
+    if (!tuned) { el.style.display = "none"; el.textContent = ""; }
+  }, 5000);
+}
+
+function redFlash() {
+  const f = document.getElementById("redFlash");
+  f.style.display = "block";
+
+  const el = document.getElementById("signalText");
+  el.style.display = "block";
+  el.textContent = "he is here";
+
+  if (audioCtx) {
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(500, t);
+    osc.frequency.exponentialRampToValueAtTime(60, t + 0.5);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.55, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + 0.6);
+  }
+
+  setTimeout(() => {
+    f.style.display = "none";
+    if (!tuned) { el.style.display = "none"; el.textContent = ""; }
+  }, 1500);
+}
+
+function stopDrone() {
+  if (droneGain) {
+    try { droneGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1); } catch(e){}
+    droneNodes.forEach(n => { try { n.stop(audioCtx.currentTime + 0.3); } catch(e){} });
+    droneNodes = [];
+  }
+}
+
+/* =========================================================
+   СТАРТ
+   ========================================================= */
+updateDisplay();
+
+document.addEventListener("click", () => {
+  initAudio();
+  if (!droneNodes.length && !tuned) {
+    startDrone();
+    scheduleSharpSound();
+  }
+}, { once: true });
+
+const phrases = [
+  "ты слышишь это?",
+  "он рядом",
+  "не оглядывайся",
+  "выход есть. но не для всех",
+  "оно знает, что ты близко"
+];
+phrases.forEach((p, i) => {
+  setTimeout(() => {
+    const el = document.createElement("div");
+    el.className = "whisper";
+    el.textContent = p;
+    el.style.left = (5 + Math.random() * 80) + "%";
+    el.style.top  = (8 + Math.random() * 80) + "%";
+    document.body.appendChild(el);
+  }, 4500 + i * 6000);
+});
+</script>
+</body>
+</html>

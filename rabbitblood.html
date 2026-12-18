@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>??? // don't look back</title>
+<!--
+  L2tyb2xpay5odG1s
+  он не любит, когда смотрят
+  2f63726f776e2e68746d6c
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #050505;
+    color: #8a8a8a;
+    font-family: "Courier New", monospace;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    height: 100vh; overflow: hidden;
+    cursor: crosshair;
+    animation: flicker 5s infinite;
+  }
+
+  @keyframes flicker {
+    0%, 18%, 20%, 22%, 55%, 57%, 100% { opacity: 1; }
+    19%, 21%, 56% { opacity: 0.82; }
+  }
+
+  /* скан-линии */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(255,255,255,0.018) 0px,
+      rgba(255,255,255,0.018) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    animation: scan 7s linear infinite;
+  }
+  @keyframes scan {
+    from { transform: translateY(0); }
+    to   { transform: translateY(3px); }
+  }
+
+  .stage {
+    position: relative;
+    width: 420px; height: 320px;
+    border: 1px solid #1a1a1a;
+    box-shadow: 0 0 90px rgba(120, 0, 0, 0.15);
+    overflow: hidden;
+  }
+
+  /* ASCII-кролик */
+  .rabbit {
+    position: absolute;
+    left: 50%; top: 45%;
+    transform: translate(-50%, -50%);
+    font-size: 13px;
+    line-height: 1.05;
+    white-space: pre;
+    color: #b8b8b8;
+    text-shadow: 0 0 10px rgba(255,255,255,0.18);
+    transition: transform 0.25s ease;
+    user-select: none;
+  }
+
+  /* дёрганье кролика */
+  .rabbit.glitch {
+    animation: rglitch 0.18s steps(2) 2;
+  }
+  @keyframes rglitch {
+    0%   { text-shadow: 2px 0 #500, -2px 0 #005; }
+    50%  { text-shadow: -2px 0 #500, 2px 0 #005; }
+    100% { text-shadow: 0 0 10px rgba(255,255,255,0.18); }
+  }
+
+  .btn {
+    margin-top: 26px;
+    background: transparent;
+    border: 1px solid #333;
+    color: #777;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 3px;
+    padding: 10px 22px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover {
+    color: #ddd;
+    border-color: #666;
+    box-shadow: 0 0 20px rgba(255,255,255,0.1);
+  }
+
+  .whispers {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+  .whisper {
+    position: absolute;
+    font-size: 11px;
+    color: #2a0000;
+    letter-spacing: 2px;
+    opacity: 0;
+    animation: fadeIn 3s forwards;
+  }
+  @keyframes fadeIn {
+    to { opacity: 0.55; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="stage">
+    <div class="rabbit" id="rabbit">
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(\__/)
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(='.'=)
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(")_(")
+    </div>
+  </div>
+
+  <button class="btn" id="playBtn">▶ ВКЛЮЧИТЬ СИГНАЛ</button>
+
+  <div class="whispers" id="whispers"></div>
+
+<script>
+/* ============ 1. МОРЗЯНКА ЗВУКОМ (Web Audio) ============ */
+// Фраза: ОТКРОЙ КОНСОЛЬ
+// О ---  Т -  К -.-  Р .-.  О ---  Й .---   (пробел)   К -.-  О ---  Н -.  С ...  О ---  Л .-..  Ь -..-
+const MORSE = "--- - -.- .-. --- .--- / -.- --- -. ... --- .-.. -..-";
+
+let audioCtx = null;
+
+function beep(duration) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "square";
+  osc.frequency.value = 620;
+  gain.gain.value = 0.08;
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+async function playMorse() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") await audioCtx.resume();
+
+  const unit = 0.12; // базовая длительность
+  const chars = MORSE.split("");
+
+  for (const c of chars) {
+    if (c === ".") {
+      beep(unit);
+      await wait(unit * 2);
+    } else if (c === "-") {
+      beep(unit * 3);
+      await wait(unit * 4);
+    } else if (c === " ") {
+      await wait(unit * 3);
+    } else if (c === "/") {
+      await wait(unit * 6);
+    }
+  }
+}
+
+function wait(sec) {
+  return new Promise(r => setTimeout(r, sec * 1000));
+}
+
+document.getElementById("playBtn").addEventListener("click", () => {
+  playMorse();
+});
+
+/* ============ 2. КРОЛИК: ПРЫГАЕТ + ГЛИТЧ ============ */
+const rabbit = document.getElementById("rabbit");
+const stage = document.querySelector(".stage");
+
+function jumpRabbit() {
+  // случайная точка в пределах сцены
+  const x = 30 + Math.random() * (stage.clientWidth - 140);
+  const y = 30 + Math.random() * (stage.clientHeight - 130);
+  rabbit.style.left = x + "px";
+  rabbit.style.top = y + "px";
+  rabbit.style.transform = "translate(0, 0)";
+}
+
+// прыжки каждые 2–4 секунды
+setInterval(jumpRabbit, 2200 + Math.random() * 1500);
+
+// глитч каждые 3–6 секунд
+setInterval(() => {
+  if (Math.random() < 0.6) {
+    rabbit.classList.add("glitch");
+    setTimeout(() => rabbit.classList.remove("glitch"), 400);
+  }
+}, 3000);
+
+/* ============ 3. КОНСОЛЬ: BASE64 + КРИПОТА ============ */
+// Запутываем сообщение: base64 + переворот строки
+// Исходник: /crown.html  →  base64: L2Nyb3duLmh0bWw=  →  reverse: =WJ0bWgu... (перевернём)
+// Сделаем проще: base64 от ссылки, а перед ним — жуткая фраза
+const secret = "L2Nyb3duLmh0bWw="; // /crown.html
+console.log("%c " + secret + " ", "color:#000;background:#000;"); // почти невидимо (чёрным по чёрному)
+console.log("%cон уже близко. расшифруй, если сможешь.", "color:#700;font-size:14px;");
+
+
+/* ============ 4. ЖУТКИЕ ФРАЗЫ (появляются со временем) ============ */
+const phrases = [
+  "ты пришёл слишком далеко",
+  "он не любит, когда смотрят",
+  "не оборачивайся",
+  "мы ждали тебя",
+  "сигнал не просто так",
+  "ты ещё здесь?"
+];
+
+const whisperBox = document.getElementById("whispers");
+
+function spawnWhisper(text) {
+  const el = document.createElement("div");
+  el.className = "whisper";
+  el.textContent = text;
+  el.style.left = (10 + Math.random() * 75) + "%";
+  el.style.top  = (10 + Math.random() * 75) + "%";
+  whisperBox.appendChild(el);
+}
+
+phrases.forEach((p, i) => {
+  setTimeout(() => spawnWhisper(p), 4000 + i * 6000);
+});
+</script>
+</body>
+</html>

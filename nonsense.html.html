@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>???: error 0xDEADBEEF</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body {
+    height:100%; overflow:hidden; background:#000; color:#0f0;
+    font-family:"Courier New", monospace; user-select:none;
+  }
+  #chaos { position:fixed; inset:0; background:#000; animation:bgFlash .12s infinite; z-index:1; }
+  @keyframes bgFlash {
+    0%{background:#000} 33%{background:#120000} 66%{background:#001200} 100%{background:#000}
+  }
+  #blood {
+    position:fixed; top:0; left:0; right:0; height:0; z-index:900; pointer-events:none;
+    background:linear-gradient(to bottom,#6a0000 0%,#8a0000 35%,#a00000 55%,rgba(120,0,0,.85) 78%,rgba(80,0,0,0) 100%);
+    box-shadow:0 0 50px rgba(120,0,0,.9);
+    animation:bloodPulse 2.2s infinite ease-in-out;
+  }
+  @keyframes bloodPulse { 0%,100%{filter:brightness(.9)} 50%{filter:brightness(1.3)} }
+  .blood-drop {
+    position:fixed; top:0; width:6px; border-radius:0 0 50% 50%;
+    background:linear-gradient(to bottom,#7a0000,#3a0000);
+    box-shadow:0 0 10px rgba(160,0,0,.8); z-index:901; pointer-events:none;
+    animation:dropFall linear forwards;
+  }
+  @keyframes dropFall {
+    from{height:0;opacity:1} 30%{height:60px;opacity:1} to{height:220px;opacity:0;transform:translateY(220px)}
+  }
+  .image-pop {
+    position:fixed; z-index:10; pointer-events:none; opacity:0;
+    animation:pop .6s forwards;
+    filter:invert(1) sepia(1) hue-rotate(-50deg) saturate(4) contrast(1.6) drop-shadow(0 0 18px rgba(255,0,0,.9));
+    mix-blend-mode:screen;
+  }
+  .image-pop img { width:100%; height:100%; object-fit:cover; display:block; }
+  @keyframes pop {
+    0%{opacity:0;transform:scale(.3) rotate(0)} 30%{opacity:1;transform:scale(1.25) rotate(8deg)}
+    100%{opacity:0;transform:scale(.7) rotate(-10deg)}
+  }
+  #brokenText {
+    position:fixed; top:44%; left:50%; transform:translate(-50%,-50%);
+    width:92vw; text-align:center; font-size:20px; letter-spacing:5px;
+    color:#d00000; text-shadow:0 0 16px rgba(255,0,0,.9);
+    z-index:20; pointer-events:none; animation:textGlitch .4s infinite;
+  }
+  @keyframes textGlitch {
+    0%{transform:translate(-50%,-50%) skewX(0)} 25%{transform:translate(-51%,-49%) skewX(2deg);opacity:.7}
+    50%{transform:translate(-49%,-51%) skewX(-2deg)} 75%{transform:translate(-50%,-50%) skewX(1deg);opacity:.8}
+    100%{transform:translate(-50%,-50%) skewX(0)}
+  }
+  .glitch-bar {
+    position:fixed; left:0; right:0; height:6px; background:rgba(255,0,0,.45);
+    z-index:15; pointer-events:none; animation:barMove .25s infinite;
+  }
+  @keyframes barMove {
+    0%{transform:translateY(0);opacity:.7} 50%{transform:translateY(20px);opacity:.2}
+    100%{transform:translateY(-15px);opacity:.9}
+  }
+  .eye-dot {
+    position:fixed; width:10px; height:10px; border-radius:50%; background:#ff0000;
+    box-shadow:0 0 18px #ff0000,0 0 40px #a00000; z-index:12; pointer-events:none;
+    animation:eyePulse .7s infinite alternate;
+  }
+  @keyframes eyePulse { from{transform:scale(.6);opacity:.5} to{transform:scale(1.4);opacity:1} }
+
+  #answerWrap {
+    position:fixed; left:50%; bottom:8%; transform:translateX(-50%);
+    z-index:5000; display:flex; flex-direction:column; align-items:center; gap:6px;
+  }
+  .god-label {
+    font-size:22px; letter-spacing:10px; color:#b00000;
+    text-shadow:0 0 14px rgba(255,0,0,.9); animation:godPulse 1.2s infinite alternate;
+  }
+  @keyframes godPulse { from{opacity:.7} to{opacity:1} }
+  #answerInput {
+    width:340px; background:rgba(0,0,0,.85); border:1px solid #5a0000;
+    color:#ff4a4a; font-family:inherit; font-size:16px; letter-spacing:3px;
+    text-align:center; padding:12px 14px; outline:none; text-transform:lowercase;
+    box-shadow:0 0 30px rgba(120,0,0,.6);
+  }
+  #answerInput:focus { border-color:#b00000; box-shadow:0 0 40px rgba(180,0,0,.9); }
+
+  #endScreen {
+    display:none; position:fixed; inset:0; z-index:9999; background:#000;
+    justify-content:center; align-items:center; flex-direction:column;
+  }
+  #rabbitScene {
+    position:relative; display:flex; justify-content:center; align-items:center;
+    width:100%; height:100%;
+  }
+  .rabbit-svg {
+    font-size:18px; line-height:1.15; color:#eaeaea;
+    text-shadow:0 0 14px rgba(255,255,255,.35); white-space:pre; text-align:center;
+    transition:opacity .3s;
+  }
+  .eye-closed { display:inline; }
+  .eye-open { display:none; }
+  .awake .eye-closed { display:none; }
+  .awake .eye-open { display:inline; }
+  .flying-head {
+    position:absolute; font-size:18px; line-height:1.15; color:#eaeaea;
+    text-shadow:0 0 14px rgba(255,255,255,.35); white-space:pre; opacity:0; pointer-events:none;
+  }
+
+  .blood-splatter {
+    position:absolute; pointer-events:none; border-radius:50%;
+    background:#a00000; box-shadow:0 0 16px rgba(220,0,0,.9); opacity:0;
+    animation:splatter 1.2s forwards;
+  }
+  @keyframes splatter {
+    0% { opacity:0; transform:scale(.2) translate(0,0); }
+    30%{ opacity:1; transform:scale(1.2) translate(var(--dx), var(--dy)); }
+    100%{ opacity:0; transform:scale(.6) translate(calc(var(--dx)*1.5), calc(var(--dy)*1.5 + 60px)); }
+  }
+
+  #bloodFlood {
+    position:absolute; left:0; right:0; bottom:0; height:0; z-index:2;
+    background:linear-gradient(to top, #4a0000 0%, #7a0000 40%, rgba(100,0,0,0) 100%);
+    transition:height 2s ease-in; pointer-events:none;
+  }
+
+  /* ===== ЖУТКИЙ ШИФР ===== */
+  #cipherScreen {
+    display:none; position:fixed; inset:0; z-index:10050; background:#000;
+    justify-content:center; align-items:center; flex-direction:column;
+    text-align:center; overflow:hidden;
+  }
+
+  /* жуткий кролик на фоне шифра */
+  #cipherRabbit {
+    position:absolute;
+    left:50%; top:50%;
+    transform:translate(-50%, -50%);
+    font-size:16px;
+    line-height:1.1;
+    color:#7a0000;
+    text-shadow:0 0 24px rgba(180,0,0,0.8), 0 0 60px rgba(100,0,0,0.6);
+    white-space:pre;
+    opacity:0;
+    transition:opacity 5s ease-in;
+    z-index:1;
+    pointer-events:none;
+    animation:rabbitJitter 0.18s infinite;
+  }
+  @keyframes rabbitJitter {
+    0%   { transform:translate(-50%,-50%) translate(0,0); }
+    50%  { transform:translate(-50%,-50%) translate(-2px,2px); }
+    100% { transform:translate(-50%,-50%) translate(2px,-2px); }
+  }
+  #cipherRabbit .caption {
+    display:block;
+    margin-top:22px;
+    font-size:15px;
+    letter-spacing:8px;
+    color:#b00000;
+    text-shadow:0 0 20px rgba(255,0,0,0.9);
+    text-align:center;
+  }
+
+  #cipherScreen .word {
+    display:flex; gap:8px;
+    font-size:48px; letter-spacing:0;
+    color:#b00000;
+    text-shadow:0 0 24px rgba(220,0,0,0.9), 0 0 50px rgba(120,0,0,0.8);
+    position:relative;
+    z-index:2;
+  }
+  #cipherScreen .word span {
+    display:inline-block;
+    opacity:0;
+    transform:translateY(20px) scale(0.5);
+    animation:letterIn 0.4s forwards, letterFlicker 2.4s infinite;
+  }
+  @keyframes letterIn {
+    0%   { opacity:0; transform:translateY(20px) scale(0.5); filter:blur(8px); }
+    100% { opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
+  }
+  @keyframes letterFlicker {
+    0%, 88%, 100% { opacity:1; }
+    90% { opacity:0.2; }
+    93% { opacity:0.9; }
+    95% { opacity:0.3; }
+    97% { opacity:1; }
+  }
+
+  #cipherFlash {
+    display:none; position:fixed; inset:0; z-index:10049;
+    background:rgba(180,0,0,0.75); pointer-events:none;
+    animation:cipherFlashAnim 0.6s forwards;
+  }
+  @keyframes cipherFlashAnim {
+    0% { opacity:0; }
+    20%{ opacity:1; }
+    100%{ opacity:0; }
+  }
+
+  #loseScreen {
+    display:none; position:fixed; inset:0; z-index:10000; background:#000;
+    justify-content:center; align-items:center; flex-direction:column; text-align:center;
+  }
+  #loseScreen .lose-bg { position:absolute; inset:0; display:flex; justify-content:center; align-items:center; opacity:.55; }
+  #loseScreen .lose-bg img { width:100vw; height:100vh; object-fit:cover; filter:invert(1) contrast(1.6); }
+  #loseScreen .lose-text {
+    position:relative; z-index:3; font-size:26px; letter-spacing:8px; color:#fff;
+    text-shadow:0 0 30px rgba(255,0,0,1); animation:loseTextJitter .1s infinite;
+  }
+  @keyframes loseTextJitter { 0%{transform:translate(0,0)} 50%{transform:translate(-3px,2px)} 100%{transform:translate(2px,-2px)} }
+</style>
+</head>
+<body>
+
+  <div id="chaos"><div id="brokenText">THE RABBIT IS NOT REAL</div></div>
+  <div id="blood"></div>
+
+  <div id="answerWrap">
+    <div class="god-label">GOD</div>
+    <input id="answerInput" type="text" placeholder="who is he?" autocomplete="off" spellcheck="false">
+  </div>
+
+  <div id="endScreen">
+    <div id="rabbitScene">
+      <div class="rabbit-svg" id="rabbitFull"><pre>
+       /\   /\
+      //_\ /_\\
+     ((  <span class="eye-closed">- -</span><span class="eye-open">o o</span>  ))
+      \  ___  /
+   ____|_____|____
+  /               \
+  \_______________/
+       |       |
+      /|       |\
+     / |       | \</pre></div>
+      <div class="flying-head" id="flyingHead"><pre>
+       /\   /\
+      //_\ /_\\
+     ((  o o  ))
+      \  ___  /</pre></div>
+    </div>
+    <div id="bloodFlood"></div>
+  </div>
+
+  <!-- ЖУТКИЙ ШИФР + КРОЛИК -->
+  <div id="cipherFlash"></div>
+  <div id="cipherScreen">
+    <div id="cipherRabbit"><pre>       /\   /\
+      //_\ /_\\
+     ((  x x  ))
+      \  ===  /
+   ____|_____|____
+  /   HE IS NOT   \
+  \    DEAD       /
+       |       |
+      /|       |\
+     / |       | \</pre>
+      <span class="caption">HE IS NOT DEAD</span>
+    </div>
+    <div class="word" id="cipherWord"></div>
+  </div>
+
+  <div id="loseScreen">
+    <div class="lose-bg" id="loseBg"><img src="rabbit1.jpg" id="loseImg" alt=""></div>
+    <div class="lose-text">GOD IS WATCHING YOU</div>
+  </div>
+
+<script>
+/* =========================================================
+   НАСТРОЙКИ
+   ========================================================= */
+const ANSWER = "rabbit is a god";
+const TIME_TO_DIE = 12000;
+const rabbitImages = ["rabbit1.jpg","rabbit2.jpg","rabbit3.jpg"];
+const CIPHER = "HQGLVKLJK"; // end_is_high.html (цезарь +3)
+
+let gameOver = false;
+let bloodAmount = 0;
+let audioCtx = null, droneMaster = null, droneNodes = [], noiseSrc = null, noiseGain = null, noiseFilter = null;
+let audioReady = false;
+
+/* =========================================================
+   ЗВУК
+   ========================================================= */
+function initAudio() {
+  if (audioReady) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const go = () => {
+    startDrone(); startNoise(); audioReady = true; updateAmbient();
+  };
+  if (audioCtx.state === "suspended") audioCtx.resume().then(go); else go();
+}
+
+function startDrone() {
+  droneMaster = audioCtx.createGain();
+  droneMaster.gain.value = 0.12;
+  droneMaster.connect(audioCtx.destination);
+  [38, 41.5].forEach(f => {
+    const o = audioCtx.createOscillator(); o.type = "sine"; o.frequency.value = f;
+    const g = audioCtx.createGain(); g.gain.value = 0.6;
+    o.connect(g); g.connect(droneMaster); o.start(); droneNodes.push(o);
+  });
+  const saw = audioCtx.createOscillator(); saw.type = "sawtooth"; saw.frequency.value = 27;
+  const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 100;
+  const g2 = audioCtx.createGain(); g2.gain.value = 0.25;
+  saw.connect(lp); lp.connect(g2); g2.connect(droneMaster); saw.start(); droneNodes.push(saw);
+}
+
+function startNoise() {
+  const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  noiseSrc = audioCtx.createBufferSource(); noiseSrc.buffer = buf; noiseSrc.loop = true;
+  noiseFilter = audioCtx.createBiquadFilter(); noiseFilter.type = "bandpass";
+  noiseFilter.frequency.value = 400; noiseFilter.Q.value = 0.6;
+  noiseGain = audioCtx.createGain(); noiseGain.gain.value = 0.09;
+  noiseSrc.connect(noiseFilter); noiseFilter.connect(noiseGain);
+  noiseGain.connect(audioCtx.destination); noiseSrc.start();
+}
+
+function updateAmbient() {
+  if (!audioCtx || !droneMaster || !noiseGain) return;
+  const b = bloodAmount;
+  droneMaster.gain.setTargetAtTime(0.12 + b * 0.14, audioCtx.currentTime, 0.4);
+  noiseGain.gain.setTargetAtTime(0.09 + b * 0.22, audioCtx.currentTime, 0.4);
+  noiseFilter.frequency.setTargetAtTime(400 + b * 1000, audioCtx.currentTime, 0.4);
+}
+
+/* =========================================================
+   ХАОС
+   ========================================================= */
+const brokenText = document.getElementById("brokenText");
+const texts = ["THE RABBIT IS NOT REAL","HE IS WATCHING","RUN","IT'S TOO LATE","HE SEES YOU","ERROR ERROR ERROR","NO WAY BACK","DO NOT TRUST THE STATIC"];
+setInterval(() => {
+  if (gameOver) return;
+  brokenText.textContent = texts[Math.floor(Math.random() * texts.length)];
+  brokenText.style.transform = `translate(-50%,-50%) rotate(${Math.random()*6-3}deg) scale(${0.9+Math.random()*0.3})`;
+}, 450);
+
+setInterval(() => {
+  if (gameOver) return;
+  const el = document.createElement("div"); el.className = "image-pop";
+  const size = 80 + Math.random() * 180;
+  el.style.width = size + "px"; el.style.height = size + "px";
+  el.style.left = Math.random() * (innerWidth - size) + "px";
+  el.style.top = Math.random() * (innerHeight - size) + "px";
+  const img = document.createElement("img");
+  img.src = rabbitImages[Math.floor(Math.random() * rabbitImages.length)];
+  img.onerror = () => el.remove();
+  el.appendChild(img); document.body.appendChild(el);
+  setTimeout(() => el.remove(), 650);
+}, 280);
+
+setInterval(() => {
+  if (gameOver) return;
+  const bar = document.createElement("div"); bar.className = "glitch-bar";
+  bar.style.top = Math.random() * innerHeight + "px";
+  document.body.appendChild(bar); setTimeout(() => bar.remove(), 400);
+}, 150);
+
+setInterval(() => {
+  if (gameOver) return;
+  const e = document.createElement("div"); e.className = "eye-dot";
+  e.style.left = Math.random() * innerWidth + "px";
+  e.style.top = Math.random() * innerHeight + "px";
+  document.body.appendChild(e); setTimeout(() => e.remove(), 700);
+}, 400);
+
+/* =========================================================
+   КРОВЬ
+   ========================================================= */
+const blood = document.getElementById("blood");
+let bloodHeight = 0;
+const maxBlood = innerHeight;
+const bloodStep = innerHeight / (TIME_TO_DIE / 100);
+const bloodGrow = setInterval(() => {
+  if (gameOver) return;
+  bloodHeight += bloodStep;
+  if (bloodHeight >= maxBlood) {
+    bloodHeight = maxBlood; clearInterval(bloodGrow);
+    if (!gameOver) loseGame();
+  }
+  blood.style.height = bloodHeight + "px";
+  bloodAmount = Math.min(1, bloodHeight / maxBlood);
+  updateAmbient();
+}, 100);
+
+setInterval(() => {
+  if (gameOver) return;
+  const d = document.createElement("div"); d.className = "blood-drop";
+  d.style.left = Math.random() * innerWidth + "px";
+  d.style.animationDuration = (1.2 + Math.random() * 1.5) + "s";
+  document.body.appendChild(d); setTimeout(() => d.remove(), 3000);
+}, 260);
+
+/* =========================================================
+   ОТВЕТ GOD
+   ========================================================= */
+document.getElementById("answerInput").addEventListener("input", e => {
+  if (e.target.value.trim().toLowerCase() === ANSWER) winGame();
+});
+
+/* =========================================================
+   КОЛОКОЛА
+   ========================================================= */
+function playChurchBells() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  let rep = 0;
+  const bell = () => {
+    churchBell(t + rep * 2.9, 0.12 + rep * 0.025);
+    rep++;
+    if (rep < 7) setTimeout(bell, 2900);
+  };
+  bell();
+}
+
+function churchBell(start, volume) {
+  const partials = [
+    { freq: 98,  gain: 1.0,  decay: 3.2 },
+    { freq: 196, gain: 0.55, decay: 2.6 },
+    { freq: 294, gain: 0.35, decay: 2.1 },
+    { freq: 392, gain: 0.22, decay: 1.7 },
+    { freq: 587, gain: 0.12, decay: 1.2 }
+  ];
+  partials.forEach(p => {
+    const osc = audioCtx.createOscillator();
+    osc.type = "sine"; osc.frequency.value = p.freq;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(volume * p.gain, start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, start + p.decay);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(start); osc.stop(start + p.decay + 0.1);
+  });
+  const thud = audioCtx.createOscillator();
+  thud.type = "triangle"; thud.frequency.setValueAtTime(140, start);
+  thud.frequency.exponentialRampToValueAtTime(60, start + 0.08);
+  const tg = audioCtx.createGain();
+  tg.gain.setValueAtTime(volume * 0.9, start);
+  tg.gain.exponentialRampToValueAtTime(0.001, start + 0.12);
+  thud.connect(tg); tg.connect(audioCtx.destination);
+  thud.start(start); thud.stop(start + 0.15);
+}
+
+/* =========================================================
+   ЖУТКОЕ ПОЯВЛЕНИЕ ШИФРА + КРОЛИКА
+   ========================================================= */
+function showCipher() {
+  const flash = document.getElementById("cipherFlash");
+  flash.style.display = "block";
+  setTimeout(() => { flash.style.display = "none"; }, 700);
+
+  const cs = document.getElementById("cipherScreen");
+  cs.style.display = "flex";
+
+  // буквы по одной
+  const word = document.getElementById("cipherWord");
+  word.innerHTML = "";
+  [...CIPHER].forEach((ch, i) => {
+    const span = document.createElement("span");
+    span.textContent = ch;
+    span.style.animationDelay = (i * 0.25) + "s, " + (2 + i * 0.2) + "s";
+    word.appendChild(span);
+  });
+
+  // кролик проявляется медленно ПОСЛЕ появления всех букв
+  const totalLettersTime = CIPHER.length * 0.25 + 0.4; // ~2.65 сек
+  setTimeout(() => {
+    const rabbit = document.getElementById("cipherRabbit");
+    rabbit.style.opacity = "1";
+  }, totalLettersTime * 1000);
+}
+
+/* =========================================================
+   ПОБЕДА
+   ========================================================= */
+function winGame() {
+  if (gameOver) return; gameOver = true;
+  clearInterval(bloodGrow);
+  document.querySelectorAll(".image-pop,.glitch-bar,.eye-dot,.blood-drop").forEach(el => el.remove());
+
+  if (audioCtx) {
+    if (droneMaster) droneMaster.gain.setTargetAtTime(0, audioCtx.currentTime, 0.3);
+    if (noiseGain) noiseGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.3);
+  }
+
+  setTimeout(() => {
+    document.getElementById("endScreen").style.display = "flex";
+    playChurchBells();
+
+    setTimeout(() => {
+      document.getElementById("rabbitFull").classList.add("awake");
+
+      setTimeout(() => {
+        document.getElementById("rabbitFull").style.opacity = "0";
+        const head = document.getElementById("flyingHead");
+        head.style.opacity = "1";
+        head.style.transition = "all 0.8s cubic-bezier(.5,-.5,.8,.3)";
+        head.style.transform = "translate(180px,-260px) rotate(50deg) scale(.65)";
+
+        // МНОГО КРОВИ
+        const scene = document.getElementById("rabbitScene");
+        for (let i = 0; i < 30; i++) {
+          const sp = document.createElement("div");
+          sp.className = "blood-splatter";
+          const size = 6 + Math.random() * 26;
+          sp.style.width = size + "px";
+          sp.style.height = size + "px";
+          sp.style.left = (50 + (Math.random() * 30 - 15)) + "%";
+          sp.style.top  = (48 + (Math.random() * 30 - 15)) + "%";
+          sp.style.setProperty("--dx", (Math.random() * 220 - 110) + "px");
+          sp.style.setProperty("--dy", (Math.random() * 220 - 110) + "px");
+          sp.style.animationDelay = (Math.random() * 0.15) + "s";
+          scene.appendChild(sp);
+          setTimeout(() => sp.remove(), 1600);
+        }
+
+        // заливка кровью снизу
+        document.getElementById("bloodFlood").style.height = "100%";
+
+        // через 3 сек — жуткий шифр + кролик
+        setTimeout(showCipher, 3000);
+      }, 1000);
+    }, 20000);
+  }, 800);
+}
+
+function loseGame() {
+  if (gameOver) return; gameOver = true;
+  clearInterval(bloodGrow);
+  document.getElementById("loseScreen").style.display = "flex";
+  setTimeout(() => location.reload(), 15000);
+}
+
+/* =========================================================
+   СТАРТ
+   ========================================================= */
+["click","keydown","touchstart","focusin"].forEach(ev =>
+  document.addEventListener(ev, initAudio, { once: true })
+);
+</script>
+</body>
+</html>

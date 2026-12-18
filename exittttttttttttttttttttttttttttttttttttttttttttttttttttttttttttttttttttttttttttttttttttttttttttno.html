@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>???</title>
+<!--
+  VLJQDO
+  он не любит, когда выходят
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: #030303;
+    color: #8a8a8a;
+    font-family: "Courier New", monospace;
+    height: 100%;
+    overflow: hidden;
+    cursor: crosshair;
+    animation: flicker 5s infinite;
+  }
+
+  body {
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+  }
+
+  @keyframes flicker {
+    0%, 15%, 17%, 20%, 54%, 57%, 100% { opacity: 1; }
+    16%, 19%, 56% { opacity: 0.8; }
+  }
+
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(255,255,255,0.025) 0px,
+      rgba(255,255,255,0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    animation: scan 6s linear infinite;
+    z-index: 5;
+  }
+  @keyframes scan {
+    from { transform: translateY(0); }
+    to   { transform: translateY(3px); }
+  }
+
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    box-shadow: inset 0 0 180px rgba(80,0,0,0.35);
+    pointer-events: none;
+    z-index: 4;
+    animation: vignettePulse 4s infinite ease-in-out;
+  }
+  @keyframes vignettePulse {
+    0%, 100% { box-shadow: inset 0 0 160px rgba(80,0,0,0.25); }
+    50%      { box-shadow: inset 0 0 220px rgba(120,0,0,0.5); }
+  }
+
+  .wrap { text-align: center; position: relative; z-index: 2; }
+
+  #maze {
+    font-size: 16px;
+    line-height: 1.05;
+    white-space: pre;
+    color: #8f8f8f;
+    text-shadow: 0 0 8px rgba(255,255,255,0.1), 0 0 2px rgba(120,0,0,0.4);
+    user-select: none;
+  }
+
+  .msg {
+    margin-top: 18px;
+    font-size: 13px;
+    color: #8a0000;
+    letter-spacing: 3px;
+    text-shadow: 0 0 14px rgba(150,0,0,0.7);
+    min-height: 20px;
+  }
+
+  .whisper {
+    position: fixed;
+    font-size: 11px;
+    color: #300000;
+    letter-spacing: 2px;
+    opacity: 0;
+    animation: fadeIn 4s forwards;
+    pointer-events: none;
+    z-index: 3;
+    text-shadow: 0 0 8px rgba(100,0,0,0.6);
+  }
+  @keyframes fadeIn { to { opacity: 0.55; } }
+
+  /* ===== ЧЁРНЫЙ ЭКРАН С НАРАСТАЮЩИМ ШУМОМ ===== */
+  #blackout {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 900;
+  }
+
+  /* ===== ФОТО КРОЛИКА + ТЕКСТ ВНУТРИ ===== */
+  #rabbitScene {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    text-align: center;
+  }
+  #rabbitScene pre {
+    color: #9a0000;
+    font-size: 14px;
+    line-height: 1.1;
+    text-shadow: 0 0 16px rgba(180,0,0,0.9), 0 0 40px rgba(100,0,0,0.6);
+    white-space: pre;
+    animation: breathe 3s infinite ease-in-out;
+    margin-bottom: 18px;
+  }
+  @keyframes breathe {
+    0%, 100% { opacity: 0.8; transform: scale(1); }
+    50%      { opacity: 1; transform: scale(1.02); }
+  }
+  #rabbitScene .line {
+    color: #550000;
+    font-size: 13px;
+    letter-spacing: 5px;
+    text-shadow: 0 0 12px rgba(120,0,0,0.7);
+  }
+
+  /* ===== ШИФР (сменяет текст внутри сцены) ===== */
+  #cipherWord {
+    display: none;
+    color: #6e0000;
+    font-size: 46px;
+    letter-spacing: 14px;
+    text-shadow: 0 0 24px rgba(140,0,0,0.8);
+    animation: wordGlitch 2s infinite;
+    margin-bottom: 14px;
+  }
+  @keyframes wordGlitch {
+    0%, 90%, 100% { transform: translate(0); }
+    92% { transform: translate(-2px, 1px); }
+    95% { transform: translate(2px, -1px); }
+  }
+  #cipherSub {
+    display: none;
+    color: #3a3a3a;
+    font-size: 12px;
+    letter-spacing: 4px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="wrap">
+    <div id="maze"></div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <!-- Чёрный экран -->
+  <div id="blackout"></div>
+
+  <!-- Сцена с кроликом -->
+  <div id="rabbitScene">
+    <pre id="rabbitArt">
+                  /\   /\
+                 //_\ /_\\
+                (( o o ))
+                 \  ^  /
+              ____|___|____
+             /             \
+            |   HE IS HERE  |
+             \_____________/
+                 |     |
+                /|     |\
+               / |     | \
+    </pre>
+    <div class="line" id="rabbitLine">он вышел вместе с тобой</div>
+    <div id="cipherWord">VLJQDO</div>
+    <div id="cipherSub">сдвиг на три шага назад</div>
+  </div>
+
+<script>
+/* ============ КАРТА ============ */
+const MAP = [
+  "###############",
+  "#S....#.......#",
+  "#.###.#.#####.#",
+  "#.#...#.....#.#",
+  "#.#.#######.#.#",
+  "#...#.....#...#",
+  "###.#.###.#.###",
+  "#...#.#E#.#...#",
+  "#.###.#.#.#.#.#",
+  "#.....#...#...#",
+  "#.#########.#.#",
+  "#.........#.#.#",
+  "#.#######.#.#.#",
+  "#.........#...#",
+  "###############"
+];
+
+const WALL = "█";
+const DARK = "░";
+const PLAYER = "@";
+const EXIT = "◈";
+const FLOOR = " ";
+const VISION = 2;
+
+const rows = MAP.length;
+const cols = MAP[0].length;
+
+let px, py, startX, startY;
+let exited = false;
+let wallBroken = false;
+let wallTime = 0;
+let wallTimer = null;
+
+for (let y = 0; y < rows; y++) {
+  for (let x = 0; x < cols; x++) {
+    if (MAP[y][x] === "S") { px = x; py = y; startX = x; startY = y; }
+  }
+}
+
+function isWall(x, y) {
+  if (x < 0 || y < 0 || x >= cols || y >= rows) return false;
+  if (x === 0 && wallBroken) return false;
+  return MAP[y][x] === "#";
+}
+
+function render() {
+  let out = "";
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const dist = Math.abs(x - px) + Math.abs(y - py);
+      const cell = MAP[y][x];
+
+      if (x === px && y === py) out += PLAYER;
+      else if (dist > VISION * 2) out += DARK;
+      else if (cell === "#") out += WALL;
+      else if (cell === "E") out += EXIT;
+      else out += FLOOR;
+    }
+    out += "\n";
+  }
+  document.getElementById("maze").textContent = out;
+}
+
+/* ============ ДВИЖЕНИЕ ============ */
+function move(dx, dy) {
+  if (exited) return;
+
+  if (px === 1 && dx === -1 && !wallBroken) {
+    startWallBreak();
+    return;
+  }
+
+  const nx = px + dx;
+  const ny = py + dy;
+
+  if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) {
+    px = nx; py = ny;
+  } else if (isWall(nx, ny)) {
+    beep(90, 0.02);
+    return;
+  } else {
+    px = nx; py = ny;
+  }
+
+  if (MAP[py] && MAP[py][px] === "E") {
+    onFakeExit();
+    return;
+  }
+
+  // теперь нужно уйти ещё дальше в пустоту (≈ 6 шагов после стены)
+  if (px <= -8) {
+    onEscapeLeft();
+    return;
+  }
+
+  render();
+}
+
+/* ============ ФЕЙКОВЫЙ ВЫХОД ============ */
+function onFakeExit() {
+  exited = true;
+  document.getElementById("msg").textContent = "ВЫХОД ЗАКРЫТ. ТЫ НЕ ДОЛЖЕН БЫЛ ВИДЕТЬ ЭТО.";
+  beep(220, 0.3);
+  setTimeout(() => beep(160, 0.5), 200);
+
+  setTimeout(() => {
+    px = startX; py = startY;
+    exited = false;
+    document.getElementById("msg").textContent = "";
+    render();
+  }, 2200);
+}
+
+/* ============ ЖУТКОЕ ЛОМАНИЕ СТЕНЫ ============ */
+function startWallBreak() {
+  if (wallBroken || wallTimer) return;
+
+  wallTime = 0;
+  document.getElementById("msg").textContent = "стена... дышит?";
+  wallBeep(0);
+
+  wallTimer = setInterval(() => {
+    wallTime++;
+    wallBeep(wallTime);
+
+    if (Math.random() < 0.7) scrapeNoise();
+
+    if (wallTime >= 10) {
+      clearInterval(wallTimer);
+      wallTimer = null;
+      wallBroken = true;
+      document.getElementById("msg").textContent = "стена поддалась.";
+      deepCreak();
+      setTimeout(() => {
+        document.getElementById("msg").textContent = "";
+      }, 1500);
+    }
+  }, 1000);
+}
+
+function wallBeep(t) {
+  if (!audioCtx) return;
+  const base = 75 - Math.min(t * 5, 50);
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "sawtooth";
+  osc.frequency.value = base;
+  gain.gain.value = 0.06 + t * 0.004;
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.35);
+}
+
+function scrapeNoise() {
+  if (!audioCtx) return;
+  const dur = 0.35;
+  const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    data[i] = (Math.random() * 2 - 1) * 0.12 * Math.sin(i / 8);
+  }
+  const src = audioCtx.createBufferSource();
+  src.buffer = buffer;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 600 + Math.random() * 400;
+  const gain = audioCtx.createGain();
+  gain.gain.value = 0.15;
+  src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+  src.start();
+}
+
+function deepCreak() {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(35, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(18, audioCtx.currentTime + 1.2);
+  gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.4);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 1.4);
+}
+
+document.addEventListener("keyup", (e) => {
+  const k = e.key.toLowerCase();
+  if (["a", "arrowleft"].includes(k)) {
+    if (wallTimer) {
+      clearInterval(wallTimer);
+      wallTimer = null;
+      wallTime = 0;
+      document.getElementById("msg").textContent = "";
+    }
+  }
+});
+
+/* ============ ПОБЕГ В ПУСТОТУ (НОВАЯ ПОСЛЕДОВАТЕЛЬНОСТЬ) ============ */
+function onEscapeLeft() {
+  exited = true;
+
+  // 1. Чёрный экран + нарастающий шум (6 секунд)
+  const blackout = document.getElementById("blackout");
+  blackout.style.display = "block";
+
+  // плавно глушим гул и наращиваем «пропасть»
+  startBlackoutNoise();
+
+  setTimeout(() => {
+    // 2. Показываем кролика с надписью
+    blackout.style.display = "none";
+    document.getElementById("rabbitScene").style.display = "flex";
+
+    // через 6 секунд надпись сменяется шифром
+    setTimeout(() => {
+      document.getElementById("rabbitArt").style.display = "none";
+      document.getElementById("rabbitLine").style.display = "none";
+      document.getElementById("cipherWord").style.display = "block";
+      document.getElementById("cipherSub").style.display = "block";
+
+      // через 3 секунды всё пропадает
+      setTimeout(() => {
+        document.getElementById("rabbitScene").style.display = "none";
+        // и в консоль — ссылка (спрятанная)
+        const secret = "L3NpZ25hbC5odG1s";
+        console.log("%c " + secret + " ", "color:#000;background:#000;");
+        console.log("%cон ждёт за дверью. расшифруй.", "color:#700;font-size:14px;");
+      }, 3000);
+    }, 6000);
+
+  }, 6000);
+}
+
+// нарастающий шум во время чёрного экрана
+let blackoutCtx = null;
+function startBlackoutNoise() {
+  initAudio();
+  const start = audioCtx.currentTime;
+  const dur = 6;
+
+  // низкий гул, растущий по громкости
+  const osc = audioCtx.createOscillator();
+  osc.type = "sawtooth";
+  osc.frequency.value = 28;
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 90;
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.02, start);
+  gain.gain.exponentialRampToValueAtTime(0.35, start + dur);
+  osc.connect(lp); lp.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(start);
+  osc.stop(start + dur + 0.2);
+
+  // шум-«помехи», тоже нарастают
+  const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    data[i] = (Math.random() * 2 - 1);
+  }
+  const src = audioCtx.createBufferSource();
+  src.buffer = buffer;
+  const bp = audioCtx.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 400;
+  bp.Q.value = 0.7;
+  const nGain = audioCtx.createGain();
+  nGain.gain.setValueAtTime(0.01, start);
+  nGain.gain.exponentialRampToValueAtTime(0.25, start + dur);
+  src.connect(bp); bp.connect(nGain); nGain.connect(audioCtx.destination);
+  src.start(start);
+}
+
+/* ============ ЗВУК / АТМОСФЕРА ============ */
+let audioCtx = null;
+let droneNodes = [];
+
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+}
+
+function beep(freq, dur) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "square";
+  osc.frequency.value = freq;
+  gain.gain.value = 0.05;
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + dur);
+}
+
+function startDrone() {
+  initAudio();
+  if (droneNodes.length) return;
+
+  const master = audioCtx.createGain();
+  master.gain.value = 0.045;
+  master.connect(audioCtx.destination);
+
+  [43, 46.5].forEach(f => {
+    const osc = audioCtx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.value = f;
+    const g = audioCtx.createGain();
+    g.gain.value = 0.5;
+    osc.connect(g); g.connect(master);
+    osc.start();
+    droneNodes.push(osc);
+  });
+
+  const saw = audioCtx.createOscillator();
+  saw.type = "sawtooth";
+  saw.frequency.value = 30;
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 120;
+  const g2 = audioCtx.createGain();
+  g2.gain.value = 0.18;
+  saw.connect(lp); lp.connect(g2); g2.connect(master);
+  saw.start();
+  droneNodes.push(saw);
+
+  const lfo = audioCtx.createOscillator();
+  lfo.frequency.value = 0.18;
+  const lfoGain = audioCtx.createGain();
+  lfoGain.gain.value = 0.02;
+  lfo.connect(lfoGain); lfoGain.connect(master.gain);
+  lfo.start();
+  droneNodes.push(lfo);
+
+  setInterval(() => {
+    if (Math.random() < 0.35) scrapeNoise();
+  }, 4000);
+}
+
+/* ============ УПРАВЛЕНИЕ (без подсказок на экране) ============ */
+document.addEventListener("keydown", (e) => {
+  initAudio();
+  const k = e.key.toLowerCase();
+  switch (k) {
+    case "w": case "arrowup":    move(0, -1); break;
+    case "s": case "arrowdown":  move(0, 1);  break;
+    case "a": case "arrowleft":  move(-1, 0); break;
+    case "d": case "arrowright": move(1, 0);  break;
+  }
+});
+
+let touchStart = null;
+document.addEventListener("touchstart", (e) => {
+  initAudio();
+  touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+});
+document.addEventListener("touchend", (e) => {
+  if (!touchStart) return;
+  const dx = e.changedTouches[0].clientX - touchStart.x;
+  const dy = e.changedTouches[0].clientY - touchStart.y;
+  if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    move(dx > 0 ? 1 : -1, 0);
+  } else {
+    move(0, dy > 0 ? 1 : -1);
+  }
+  touchStart = null;
+});
+
+/* ============ ФОНОВЫЕ ЖУТКИЕ ФРАЗЫ ============ */
+const phrases = [
+  "ты слышишь это?",
+  "он рядом",
+  "не оглядывайся",
+  "выход есть. но не для всех",
+  "ты уже проходил здесь",
+  "оно знает, что ты близко",
+  "стена хочет, чтобы ты остался"
+];
+
+phrases.forEach((p, i) => {
+  setTimeout(() => {
+    const el = document.createElement("div");
+    el.className = "whisper";
+    el.textContent = p;
+    el.style.left = (5 + Math.random() * 80) + "%";
+    el.style.top  = (8 + Math.random() * 80) + "%";
+    document.body.appendChild(el);
+  }, 4500 + i * 5500);
+});
+
+/* ============ СТАРТ ============ */
+render();
+document.addEventListener("keydown", startDrone, { once: true });
+document.addEventListener("touchstart", startDrone, { once: true });
+</script>
+</body>
+</html>

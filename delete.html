@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ARCHIVE // 404</title>
+<!-- L2tyb2xpay5odG1s -->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #050505;
+    color: #8a8a8a;
+    font-family: "Courier New", monospace;
+    display: flex; justify-content: center; align-items: center;
+    height: 100vh; overflow: hidden;
+    cursor: crosshair;
+    animation: flicker 4s infinite;
+  }
+
+  /* лёгкое мерцание всего экрана */
+  @keyframes flicker {
+    0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+    20%, 22%, 24%, 55% { opacity: 0.85; }
+  }
+
+  /* шум на фоне */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(255,255,255,0.02) 0px,
+      rgba(255,255,255,0.02) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    animation: scan 8s linear infinite;
+  }
+  @keyframes scan {
+    from { transform: translateY(0); }
+    to   { transform: translateY(3px); }
+  }
+
+  .box {
+    text-align: center;
+    border: 1px solid #1a1a1a;
+    padding: 50px 70px;
+    box-shadow: 0 0 80px rgba(120, 0, 0, 0.15);
+    position: relative;
+  }
+
+  h1 {
+    font-size: 13px; letter-spacing: 6px; color: #555;
+    margin-bottom: 30px;
+    animation: glitch 6s infinite;
+  }
+
+  .morse {
+    font-size: 22px; letter-spacing: 3px; color: #c0c0c0;
+    line-height: 1.6; user-select: all;
+    text-shadow: 0 0 8px rgba(255,255,255,0.25);
+  }
+
+  p {
+    font-size: 11px; color: #2a2a2a; margin-top: 30px;
+    letter-spacing: 2px;
+  }
+
+  .watcher {
+    position: fixed; bottom: 12px; right: 16px;
+    font-size: 10px; color: #1a0000; letter-spacing: 3px;
+    animation: pulse 5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.2; }
+    50%      { opacity: 0.6; }
+  }
+
+  /* глитч заголовка */
+  @keyframes glitch {
+    0%, 90%, 100% { transform: translate(0); text-shadow: none; }
+    92% { transform: translate(-2px, 1px); text-shadow: 2px 0 #500, -2px 0 #005; }
+    94% { transform: translate(2px, -1px); text-shadow: -2px 0 #500, 2px 0 #005; }
+    96% { transform: translate(0); }
+  }
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>ARCHIVE // 404</h1>
+    <div class="morse">.--. --- ... -- --- - .-. .. / .. ... .... --- -.. -. -.-- ..--- / -.- --- -..</div>
+    <p>signal corrupted</p>
+  </div>
+
+  <div class="watcher">я вижу тебя</div>
+
+  <script>
+    // тихий низкий гул (Web Audio, без файлов)
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = 55;      // низкий гул
+    gain.gain.value = 0.015;       // очень тихо
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start();
+
+    // случайное «дёрганье» морзянки
+    const morse = document.querySelector(".morse");
+    setInterval(() => {
+      if (Math.random() < 0.15) {
+        morse.style.transform = `translate(${Math.random()*4-2}px, ${Math.random()*4-2}px)`;
+        setTimeout(() => morse.style.transform = "translate(0)", 80);
+      }
+    }, 300);
+  </script>
+</body>
+</html>
